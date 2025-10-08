@@ -9,6 +9,7 @@
             <input v-model="password" class="form-control" type="password" placeholder="Password"/>
         </div>
         <button type="submit" class="btn btn-success">Login</button>
+        
     </form>
     <div class="alert alert-danger mt-2" v-if="error">{{ error }}</div>
 </div>
@@ -36,10 +37,14 @@ export default {
             })
             const {user, tokens} = response.data
             console.log(response.data)
-            if (response.status == 200 && user){
-                localStorage.setItem('access_token', tokens.access)
-                this.$emit('user', user)
-                this.$router.push('/booking')
+            if (response.status == 200){
+                if (user){
+                    localStorage.setItem('access_token', tokens.access)
+                    this.$emit('logged', user)
+                    this.$router.push('/booking')
+                }else{
+                this.error = 'Invalid user credentials!'
+                 }
             }else{
                 this.error = 'Something went wrong!'
             }

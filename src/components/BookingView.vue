@@ -1,17 +1,18 @@
 <template>
+    <p>  Welcome <strong>{{ user.username }}</strong></p>  
     <h1>Booking</h1>
     <div class="mt-5">
         <form @submit.prevent="addBookings">
         <div class="form-group">
-            <input v-model="name" class="form-control" type="text" placeholder="Name"/>
+            <input v-model="name" class="form-control" type="text" placeholder="Name" value="{{ booking_id ? name : '' }}"/>
         </div>
         <div class="form-group">
-            <input v-model="quantity" class="form-control" type="number" placeholder="Quantity"/>
+            <input v-model="quantity" class="form-control" type="number" placeholder="Quantity" value="{{ booking_id ? quantity : '' }}"/>
         </div>
         <div class="form-group">
-            <input v-model="selling_price" class="form-control" type="number" placeholder="Price"/>
+            <input v-model="selling_price" class="form-control" type="number" placeholder="Price"  value="{{ booking_id ? selling_price : '' }}"/>
         </div>
-        <button type="submit" class="btn btn-success">Submit</button>
+        <button type="submit" class="btn btn-success">{{ booking_id ? 'Update' : 'Submit' }}</button>
     </form>
     </div>
     <div class="mt-5">
@@ -20,6 +21,8 @@
                 <tr>
                     <th>id</th>
                     <th>name</th>
+                    <th>Qty</th>
+                    <th>Selling Price</th>
                     <td>actions</td>
                 </tr>
             </thead>
@@ -27,8 +30,10 @@
                 <tr v-for="booking in bookings" :key="booking.id">
                     <td>{{ booking.id }}</td>
                     <td>{{ booking.name }}</td>
+                    <td>{{ booking.quantity }}</td>
+                    <td>{{ booking.selling_price }}</td>
                     <td><button class="btn btn-danger" @click="deleteItems(booking.id)">Del</button></td>
-                    <td><button class="btn btn-success">Edit</button></td>
+                    <td><button class="btn btn-success" @click="updateItems(booking)">Edit</button></td>
                 </tr>
             </tbody>
         </table>
@@ -40,6 +45,7 @@ import axios from 'axios';
 
 export default{
     name: 'BookingView',
+    props: ['user'],
     async created(){
         await this.fetchBookings()
     },
@@ -49,12 +55,15 @@ export default{
             error: null,
             selling_price: 0,
             quantity: 0,
-            name: ''
+            name: '',
+            booking_id: null
         }
     },
     methods: {
         async addBookings(){
-            const res = await axios.post('http://127.0.0.1:8000/api/v1/products',{
+            var res = null
+            if(this.booking_id){
+                res = await axios.put('http://127.0.0.1:8000/api/v1/products/'+this.booking_id,{
                 name: this.name,
                 quantity: this.quantity,
                 selling_price: this.selling_price
@@ -63,9 +72,23 @@ export default{
                     Authorization: 'Bearer '+localStorage.getItem('access_token')
                 }
             })
+            }else{
+                res = await axios.post('http://127.0.0.1:8000/api/v1/products',{
+                name: this.name,
+                quantity: this.quantity,
+                selling_price: this.selling_price
+            },{
+                headers: {
+                    Authorization: 'Bearer '+localStorage.getItem('access_token')
+                }
+            })
+            }
+            
             if (res.status == 201){
                 await this.fetchBookings()
+                this.error = res.data.success
             }
+            await this.resetInfo()
         },
         async deleteItems(id){
             const res = await axios.delete('http://127.0.0.1:8000/api/v1/products/'+id, {
@@ -91,6 +114,15 @@ export default{
         } catch (error) {
             this.error = error
         }
+        },
+        async updateItems(booking){
+            this.booking_id = booking.id
+            this.name = booking.name
+            this.quantity = booking.quantity
+            this.selling_price = booking.selling_price
+        },
+        async resetInfo(){
+            this.booking_id = null
         }
     }
 }
