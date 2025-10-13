@@ -1,7 +1,7 @@
 <template>
     <p>  Welcome <strong>{{ user.username }}</strong></p>  
-    <h1>Booking</h1>
-    <div class="mt-5">
+    <h1>Booking</h1> <button class="btn btn-danger" @click="logout">Logout</button>
+    <div class="mt-5" v-if="role=='admin'">
         <form @submit.prevent="addBookings">
         <div class="form-group">
             <input v-model="name" class="form-control" type="text" placeholder="Name" value="{{ booking_id ? name : '' }}"/>
@@ -15,7 +15,7 @@
         <button type="submit" class="btn btn-success">{{ booking_id ? 'Update' : 'Submit' }}</button>
     </form>
     </div>
-    <div class="mt-5">
+    <div class="mt-5" v-if="role=='employee' || role=='client'">
         <table>
             <thead>
                 <tr>
@@ -45,7 +45,7 @@ import axios from 'axios';
 
 export default{
     name: 'BookingView',
-    props: ['user'],
+    props: ['user', 'role'],
     async created(){
         await this.fetchBookings()
     },
@@ -123,6 +123,20 @@ export default{
         },
         async resetInfo(){
             this.booking_id = null
+        },
+        async logout(){
+            const response = await axios.post('http://127.0.0.1:8000/api/v1/logout',{
+                refresh: localStorage.getItem('refresh_token')
+            }, {
+            headers : {
+                Authorization: 'Bearer '+localStorage.getItem('access_token')
+            }
+            })
+            if(response.status == 200 && response.data.success){
+                localStorage.removeItem('access_token')
+                localStorage.removeItem('refresh_token')
+                this.$router.push('/login')
+            }
         }
     }
 }
