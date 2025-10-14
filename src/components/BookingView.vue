@@ -41,11 +41,11 @@
                         }">{{ booking.status }}
                         </strong>
                         </td>
-                    <td class="text-center py-2 px-2">
+                    <td class="text-center py-2 px-2" v-if="role == 'client'">
                         <button class="btn btn-primary" :disabled="booking.status == 'approved'" 
                         @click="approveItems(booking.id, 'approved')">Approve</button>
                     </td>
-                    <td class="text-center py-2 px-2">
+                    <td class="text-center py-2 px-2" v-if="role == 'admin'">
                         <button class="btn btn-primary" :disabled="booking.status == 'rejected'" 
                         @click="approveItems(booking.id, 'rejected')">Reject</button>
                     </td>
