@@ -26,4 +26,3 @@ pnpm-debug.log*
 yarn.Lock
 package-lock.json
 pnpm-lock.yaml
-package.json

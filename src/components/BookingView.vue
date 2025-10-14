@@ -15,25 +15,42 @@
         <button type="submit" class="btn btn-success">{{ booking_id ? 'Update' : 'Submit' }}</button>
     </form>
     </div>
-    <div class="mt-5" v-if="role=='employee' || role=='client'">
+    <div class="mt-5" v-if="role=='employee' || role=='client' || role=='admin'">
         <table>
             <thead>
                 <tr>
-                    <th>id</th>
-                    <th>name</th>
-                    <th>Qty</th>
-                    <th>Selling Price</th>
-                    <td>actions</td>
+                    <th class="text-center py-2 px-2">id</th>
+                    <th class="text-center py-2 px-2">name</th>
+                    <th class="text-center py-2 px-2">Qty</th>
+                    <th class="text-center py-2 px-2">Selling Price</th>
+                    <th class="text-center py-2 px-2">status</th>
+                    <td class="text-center py-2 px-2">actions</td>
                 </tr>
             </thead>
             <tbody>
                 <tr v-for="booking in bookings" :key="booking.id">
-                    <td>{{ booking.id }}</td>
-                    <td>{{ booking.name }}</td>
-                    <td>{{ booking.quantity }}</td>
-                    <td>{{ booking.selling_price }}</td>
-                    <td><button class="btn btn-danger" @click="deleteItems(booking.id)">Del</button></td>
-                    <td><button class="btn btn-success" @click="updateItems(booking)">Edit</button></td>
+                    <td class="text-center py-2 px-2">{{ booking.id }}</td>
+                    <td class="text-center py-2 px-2">{{ booking.name }}</td>
+                    <td class="text-center py-2 px-2">{{ booking.quantity }}</td>
+                    <td class="text-center py-2 px-2">{{ booking.selling_price }}</td>
+                    <td class="text-center py-2 px-2">
+                        <strong :class="{
+                        'btn-success': booking.status === 'approved',
+                        'btn-secondary': booking.status === 'pending',
+                        'btn-danger': booking.status === 'rejected',
+                        }">{{ booking.status }}
+                        </strong>
+                        </td>
+                    <td class="text-center py-2 px-2">
+                        <button class="btn btn-primary" :disabled="booking.status == 'approved'" 
+                        @click="approveItems(booking.id, 'approved')">Approve</button>
+                    </td>
+                    <td class="text-center py-2 px-2">
+                        <button class="btn btn-primary" :disabled="booking.status == 'rejected'" 
+                        @click="approveItems(booking.id, 'rejected')">Reject</button>
+                    </td>
+                    <td class="text-center py-2 px-2" v-if="role == 'admin'"><button class="btn btn-danger" @click="deleteItems(booking.id)">Del</button></td>
+                    <td class="text-center py-2 px-2" v-if="role=='admin'"><button class="btn btn-success" @click="updateItems(booking)">Edit</button></td>
                 </tr>
             </tbody>
         </table>
@@ -46,6 +63,7 @@ import axios from 'axios';
 export default{
     name: 'BookingView',
     props: ['user', 'role'],
+    emits: ['logged', 'role'],
     async created(){
         await this.fetchBookings()
     },
@@ -120,6 +138,24 @@ export default{
             this.name = booking.name
             this.quantity = booking.quantity
             this.selling_price = booking.selling_price
+        },
+        async approveItems(booking_id, status){
+            try {
+            const res = await axios.put('http://127.0.0.1:8000/api/v1/products/'+booking_id,{
+                 status: status
+            },{
+                headers: {
+                    Authorization: 'Bearer '+localStorage.getItem('access_token')
+                }
+            })
+            if (res.status == 201){
+                await this.fetchBookings()
+                this.error = res.data.success
+            }
+            await this.resetInfo()
+            } catch (error) {
+                this.message = error
+            }
         },
         async resetInfo(){
             this.booking_id = null
